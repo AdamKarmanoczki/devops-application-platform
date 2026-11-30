@@ -1,0 +1,77 @@
+
+name: DevOps Health Check CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-check:
+    name: Linux Service Health Check
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install required tools
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nginx shellcheck
+
+      # 3. Start Nginx
+      - name: Start Nginx
+        run: |
+          sudo systemctl start nginx
+          sudo systemctl is-active --quiet nginx
+
+      # 4. Check Bash syntax
+      - name: Validate Bash syntax
+        run: |
+          bash -n scripts/health-check.sh
+
+      # 5. Static code analysis
+      - name: Run ShellCheck
+        run: |
+          shellcheck scripts/health-check.sh
+
+      # 6. Test successful operation
+      - name: Run health check - SUCCESS
+        run: |
+          chmod +x scripts/health-check.sh
+          ./scripts/health-check.sh
+
+      # 7. Test failure detection
+      - name: Run health check - FAILURE
+        run: |
+          sudo systemctl stop nginx
+
+          if ./scripts/health-check.sh; then
+            echo "ERROR: Health check should have failed!"
+            exit 1
+          else
+            STATUS=$?
+          fi
+
+          if [ "$STATUS" -ne 1 ]; then
+            echo "ERROR: Unexpected exit code: $STATUS"
+            exit 1
+          fi
+
+          echo "SUCCESS: Failure detection works correctly."
+
+      # 8. Restore service
+      - name: Restore Nginx
+        if: always()
+        run: |
+          sudo systemctl start nginx
