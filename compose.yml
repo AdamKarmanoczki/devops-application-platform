@@ -1,0 +1,81 @@
+
+services:
+
+  # C# Monitoring API
+  monitoring-api:
+    build:
+      context: ./src/MonitoringApi
+      dockerfile: Dockerfile
+
+    container_name: monitoring-api
+
+    ports:
+      - "5001:8080"
+
+    restart: unless-stopped
+
+  # Custom Nginx website
+  nginx:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+
+    container_name: devops-nginx
+
+    ports:
+      - "8081:80"
+
+    restart: unless-stopped
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+
+    container_name: devops-prometheus
+
+    ports:
+      - "9090:9090"
+
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+    restart: unless-stopped
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+
+    container_name: devops-grafana
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+    restart: unless-stopped
+  
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: devops-cadvisor
+
+    ports:
+      - "8082:8080"
+
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+    privileged: true
+
+    devices:
+      - /dev/kmsg
+
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
+  

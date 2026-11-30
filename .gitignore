@@ -1,6 +1,7 @@
 
 # Runtime logs
 logs/
+*.log
 
 # Temporary files
 *.tmp
@@ -8,6 +9,16 @@ logs/
 
 # Environment files
 .env
+.env.*
 
 # IDE files
 .vscode/
+.idea/
+
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# OS
+.DS_Store
+Thumbs.db

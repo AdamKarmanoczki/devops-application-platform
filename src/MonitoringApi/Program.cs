@@ -1,16 +1,18 @@
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register application services
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// OpenAPI documentation in development
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+// Prometheus HTTP metrics middleware
+app.UseHttpMetrics();
 
 // Root endpoint
 app.MapGet("/", () =>
@@ -24,7 +26,7 @@ app.MapGet("/", () =>
     });
 });
 
-// Health check endpoint
+// Health endpoint
 app.MapGet("/health", () =>
 {
     return Results.Ok(new
@@ -35,15 +37,23 @@ app.MapGet("/health", () =>
     });
 });
 
-// System information endpoint
+// System endpoint
 app.MapGet("/api/system", () =>
 {
     return Results.Ok(new
     {
-        OperatingSystem = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
-        Framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-        Architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString()
+        OperatingSystem =
+            System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+
+        Framework =
+            System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+
+        Architecture =
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString()
     });
 });
+
+// Prometheus metrics endpoint
+app.MapMetrics();
 
 app.Run();
